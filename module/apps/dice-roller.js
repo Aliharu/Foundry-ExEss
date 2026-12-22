@@ -2448,10 +2448,6 @@ export default class RollForm extends HandlebarsApplicationMixin(ApplicationV2) 
                     abilityDice = abilityDice * 2;
                 }
 
-                if (this.object.getimianflow) {
-                    this.object.successModifier += 1;
-                }
-
                 dicePool = attributeDice + abilityDice;
             }
             else if (this.actor.type === 'npc') {
@@ -2502,11 +2498,11 @@ export default class RollForm extends HandlebarsApplicationMixin(ApplicationV2) 
                 dicePool -= 3;
                 rollButtonTooltip += `<p>Flurry: -3</p>`;
             }
-            if (game.settings.get("exaltedessence", "combatReforged")) {
-
-            }
 
             dicePool += this.object.diceModifier;
+            if (this.object.diceToSuccesses > 0) {
+                dicePool = Math.max(0, dicePool - this.object.diceToSuccesses);
+            }
             rollButtonTooltip += `<p>Misc Dice: ${this.object.diceModifier}</p>`;
         }
         if (dicePool < 0) {
@@ -2554,9 +2550,18 @@ export default class RollForm extends HandlebarsApplicationMixin(ApplicationV2) 
         let dice = await this._assembleDicePool(false);
         this.object.dice = dice;
 
+        if (this.object.diceToSuccesses > 0) {
+            this.object.successModifier += Math.min(dice, this.object.diceToSuccesses);
+        }
+
+        if (this.object.getimianflow) {
+            this.object.successModifier += 1;
+        }
+
         if (this.object.rollType === 'buildPower' && this.actor.type === 'npc' && this.actor.system.battlegroup) {
             this.object.successModifier += this.actor.system.drill.value;
         }
+
 
         let rollModifiers = {
             successModifier: this.object.successModifier,
@@ -3096,7 +3101,7 @@ export default class RollForm extends HandlebarsApplicationMixin(ApplicationV2) 
         }
     }
 
-    async _createChatMessageContent(content, cardName = 'Roll', rollArray = [], flags={}) {
+    async _createChatMessageContent(content, cardName = 'Roll', rollArray = [], flags = {}) {
         const messageData = {
             name: cardName,
             rollTypeImgUrl: CONFIG.EXALTEDESSENCE.rollTypeTargetImages[this.object.rollType] || CONFIG.EXALTEDESSENCE.rollTypeTargetImages[this.object.ability] || "systems/exaltedessence/assets/icons/d10.svg",
